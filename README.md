@@ -102,6 +102,16 @@ Switch to any other local theme with
 `spicetify config current_theme <ThemeName> color_scheme <Scheme>`, then
 `spicetify apply`.
 
+**With Marketplace:** Marketplace keeps one theme installed at a time. To
+switch, open **Marketplace → Themes**, find the other theme and click
+**Install**, then **Reload now**. To come back, install Cupertino the same
+way. Marketplace resets a theme's colour scheme to its first one when you
+reinstall it, so re-pick your scheme from the menu next to the search box.
+
+You can keep both a local copy and the Marketplace copy. Only one loads at a
+time: the local one when `current_theme` is `Cupertino`, the Marketplace one
+when it is `marketplace`.
+
 Cupertino's script (`theme.js`) only runs while Cupertino's CSS is loaded.
 If you switch themes without a restart, it removes everything it added:
 sidebar links, classes and the search placeholder.
