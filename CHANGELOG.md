@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+
+- Spicy Lyrics full view: the toolbar offset that clears Spotify's "…" menu
+  now applies only when the toolbar is on the left. With the now-playing
+  panel on the right, the toolbar keeps its own position near the top-right.
+- Verified the Marketplace install: one theme.js, one stylesheet, and clean
+  switching to another theme and back.
+
 ## 1.1.0
 
 - Top bar is 64px, matching the title-bar height Spotify reports to Windows:

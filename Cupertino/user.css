@@ -1512,9 +1512,11 @@ button {
 
 /* ---------- 15b. Third-party full-window views ------------------------ */
 /* Spicy Lyrics' fullscreen view puts its toolbar at the top-left, where
-   Spotify draws its native "..." menu on Windows; move it clear. */
-.spotify__os--is-windows #SpicyLyricsPage.Fullscreen .ViewControls,
-.spotify__os--is-macos #SpicyLyricsPage.Fullscreen .ViewControls {
+   Spotify draws its native "..." menu on Windows; move it clear. (With
+   the now-playing panel on the right, the toolbar sits at the top-right and
+   needs no offset.) */
+.spotify__os--is-windows #SpicyLyricsPage.Fullscreen:not(.NowBarSide__Right) .ViewControls,
+.spotify__os--is-macos #SpicyLyricsPage.Fullscreen:not(.NowBarSide__Right) .ViewControls {
   margin-inline-start: calc(var(--cup-native-menu) - 18px) !important;
   -webkit-app-region: no-drag;
 }
