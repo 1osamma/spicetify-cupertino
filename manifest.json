@@ -1,0 +1,11 @@
+{
+  "name": "Cupertino",
+  "description": "Apple Music-inspired layout: player in the top bar, full-height sidebar with navigation, large rounded artwork and a charcoal + pink palette.",
+  "preview": "screenshots/preview.png",
+  "readme": "README.md",
+  "usercss": "Cupertino/user.css",
+  "schemes": "Cupertino/color.ini",
+  "include": ["https://cdn.jsdelivr.net/gh/1osamma/spicetify-cupertino@main/Cupertino/theme.js"],
+  "authors": [{ "name": "1osamma", "url": "https://github.com/1osamma" }],
+  "tags": ["dark", "layout", "apple-music", "minimal"]
+}

@@ -1,0 +1,1652 @@
+/* ==========================================================================
+   Cupertino: an Apple Music-inspired layout for Spotify (Spicetify theme)
+   Built against Spotify 1.3.10.2586 and Spicetify 2.46.7 (Windows 11).
+
+   Layout:
+   ┌───────────────┬─────────────────────────────────────────────────────┐
+   │ [ Search    ] │ ‹ ›  ⤮ ⏮ ▶ ⏭ ↻  [art│ Title · Artist ──●──]  🔊 ≡ … │
+   ├───────────────┼─────────────────────────────────────────────────────┤
+   │ Home          │                                                     │
+   │ Browse        │   page content                       │ right panel  │
+   │ Library …     │                                                     │
+   └───────────────┴─────────────────────────────────────────────────────┘
+   The player moves from the bottom of the window into the top bar (the
+   "LCD"), the sidebar runs the full height and panels sit flush with
+   hairline separators instead of floating cards.
+
+   Selectors use Spotify's stable names (Root__*, main-*, data-testid,
+   data-encore-id) wherever they exist. Hashed class names are avoided.
+   ========================================================================== */
+
+/* ---------- 1. Design tokens ------------------------------------------- */
+:root {
+  /* marker read by theme.js: the script only runs while this CSS is loaded */
+  --cupertino-theme: 1;
+  --cup-accent: var(--spice-button, #fa2d48);
+  --cup-accent-rgb: var(--spice-rgb-button, 250, 45, 72);
+  --cup-accent-hover: #ff4f66;
+  --cup-sep: rgba(255, 255, 255, 0.08);
+  --cup-sep-strong: rgba(255, 255, 255, 0.13);
+  --cup-fill: rgba(255, 255, 255, 0.06);
+  --cup-fill-hover: rgba(255, 255, 255, 0.1);
+  --cup-fill-active: rgba(255, 255, 255, 0.14);
+  --cup-radius: 10px;
+  --cup-radius-sm: 6px;
+  --cup-radius-art: 8px;
+  /* 64px matches the title-bar height Spotify reports to Windows, so the
+     native minimise / maximise / close buttons line up with the bar */
+  --cup-topbar-h: 64px;
+  --cup-lcd-h: 46px;
+  /* room for Spotify's native "..." menu button at the top-left (Windows) */
+  --cup-native-menu: 12px;
+  /* space kept clear on the right of the top bar for Spotify's own
+     buttons (What's New, Friends, profile) and the Windows caption buttons */
+  --cup-reserve-right: 300px;
+  /* space on the left of the top bar for the back/forward buttons */
+  --cup-reserve-left: 96px;
+  --cup-page-pad: clamp(20px, 3.2cqw, 56px);
+  --cup-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --cup-fast: 0.16s;
+  --cup-med: 0.28s;
+  --cup-font: "SF Pro Text", "SF Pro Display", -apple-system, "Segoe UI Variable Text",
+    "Segoe UI Variable Display", SpotifyMixUI-Arab, SpotifyMixUI-Hebr, SpotifyMixUI-Thai,
+    "Segoe UI", SpotifyMixUI, DevanagariFallback, var(--fallback-fonts, sans-serif);
+  --cup-font-display: "SF Pro Display", "SF Pro Text", -apple-system, "Segoe UI Variable Display",
+    "Segoe UI Variable Text", SpotifyMixUITitle-Arab, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai,
+    "Segoe UI", SpotifyMixUITitle, DevanagariFallback, var(--fallback-fonts, sans-serif);
+}
+
+.spotify__os--is-windows {
+  --cup-native-menu: 64px;
+}
+.spotify__os--is-macos,
+.spotify__os--is-osx {
+  --cup-native-menu: 84px;
+}
+/* Full screen: Spotify hides its native menu and caption buttons */
+html.fullscreen {
+  --cup-native-menu: 12px;
+}
+
+/* Without the theme script (theme.js), custom app links stay in the top bar */
+html:not(.cupertino-nav-ready) {
+  --cup-reserve-left: 160px;
+}
+
+/* ---------- 2. Typography --------------------------------------------- */
+html.spotify-mix-non-latin,
+html.spotify-mix-non-latin body,
+html .encore-dark-theme,
+html:root {
+  --encore-body-font-stack: var(--cup-font) !important;
+  --encore-title-font-stack: var(--cup-font-display) !important;
+  --encore-variable-font-stack: var(--cup-font-display) !important;
+  font-family: var(--cup-font);
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- 3. Colour tokens (Spotify's encore variables) ------------- */
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+  --background-base: var(--spice-main);
+  --background-highlight: var(--cup-fill-hover);
+  --background-press: var(--cup-fill-active);
+  --background-elevated-base: var(--spice-main-elevated);
+  --background-elevated-highlight: var(--spice-highlight-elevated);
+  --background-elevated-press: #333336;
+  --background-tinted-base: var(--cup-fill);
+  --background-tinted-highlight: var(--cup-fill-hover);
+  --background-tinted-press: var(--cup-fill-active);
+  --essential-subdued: #6e6e73;
+  --decorative-subdued: #2e2e31;
+  --text-negative: #ff6961;
+  --essential-negative: #ff453a;
+}
+/* Accent surfaces (primary buttons, chips) use white text on pink */
+.encore-dark-theme .encore-bright-accent-set,
+.encore-dark-theme .encore-inverted-light-set {
+  --background-base: var(--cup-accent);
+  --background-highlight: var(--cup-accent-hover);
+  --background-press: #e0263f;
+  --background-elevated-base: var(--cup-accent-hover);
+  --background-elevated-highlight: var(--cup-accent-hover);
+  --background-elevated-press: #e0263f;
+  --background-tinted-base: var(--cup-accent);
+  --background-tinted-highlight: var(--cup-accent-hover);
+  --background-tinted-press: #e0263f;
+  --text-base: #fff;
+  --text-subdued: rgba(255, 255, 255, 0.85);
+  --text-bright-accent: #fff;
+  --essential-base: #fff;
+  --essential-subdued: rgba(255, 255, 255, 0.85);
+  --essential-bright-accent: #fff;
+  --decorative-base: #fff;
+}
+
+/* ---------- 4. Window grid: flush panels, player in the top bar ------- */
+.Root__top-container {
+  --panel-gap: 0px;
+  padding: 0 !important;
+  gap: 0 !important;
+  background-color: var(--spice-main) !important;
+  grid-template:
+    "top-banner top-banner top-banner" auto
+    "global-nav global-nav global-nav" var(--cup-topbar-h)
+    "left-sidebar main-view right-sidebar" 1fr
+    "now-playing-bar now-playing-bar now-playing-bar" 0px
+    / auto 1fr auto !important;
+}
+
+/* Window drag strip matches the top bar height */
+.spotify__container--is-desktop:not(.fullscreen) .body-drag-top {
+  height: var(--cup-topbar-h);
+}
+
+/* ---------- 5. Top bar (global nav) ----------------------------------- */
+.Root__globalNav {
+  display: grid !important;
+  grid-template-columns: subgrid;
+  grid-template-rows: 100%;
+  align-items: center;
+  height: var(--cup-topbar-h) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background-color: var(--spice-main) !important;
+  border-bottom: 1px solid var(--cup-sep);
+}
+/* The sidebar colour continues up behind the search field */
+.Root__globalNav::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1;
+  align-self: stretch;
+  margin-bottom: -1px;
+  background-color: var(--spice-sidebar);
+  border-inline-end: 1px solid var(--cup-sep);
+  pointer-events: none;
+}
+
+/* Back / forward: start of the content area */
+.Root__globalNav .main-globalNav-historyButtonsContainer {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  width: auto !important;
+  padding: 0 !important;
+  margin-inline-start: 12px;
+  z-index: 1;
+}
+.Root__globalNav .main-globalNav-historyButtonsWrapper {
+  width: auto !important;
+  padding: 0 !important;
+  gap: 4px;
+}
+.Root__globalNav .main-globalNav-historyButtonsSpacer {
+  display: none !important;
+}
+.Root__globalNav .main-globalNav-historyButtons {
+  gap: 2px;
+}
+.Root__globalNav .main-globalNav-historyButtons button {
+  width: 30px !important;
+  height: 30px !important;
+  min-block-size: 30px !important;
+  border-radius: var(--cup-radius-sm);
+  color: var(--spice-subtext);
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease);
+}
+.Root__globalNav .main-globalNav-historyButtons button:not(:disabled):hover {
+  background-color: var(--cup-fill-hover);
+  color: var(--spice-text);
+}
+.Root__globalNav .main-globalNav-historyButtons button svg {
+  width: 18px;
+  height: 18px;
+}
+/* Custom app links move into the sidebar once theme.js has added them there */
+html.cupertino-nav-ready .Root__globalNav .custom-navlinks-scrollable_container {
+  display: none !important;
+}
+
+/* Search: top of the sidebar column, Apple style */
+.Root__globalNav .main-globalNav-searchSection {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  width: auto !important;
+  min-width: 0;
+  padding: 0 12px 0 var(--cup-native-menu) !important;
+  justify-content: stretch !important;
+  z-index: 1;
+}
+.Root__globalNav .main-globalNav-searchContainer {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  position: relative !important;
+  inset: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  -webkit-app-region: no-drag;
+}
+/* The Home button moves into the sidebar nav when theme.js is running */
+html.cupertino-nav-ready .Root__globalNav .main-globalNav-searchContainer > button {
+  display: none !important;
+}
+.Root__globalNav .main-globalNav-searchInputSection {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex: 1 1 auto;
+}
+.Root__globalNav .main-globalNav-searchInputContainer {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.Root__globalNav .main-globalNav-searchInputContainer input,
+.Root__globalNav .main-topBar-searchBar {
+  height: 32px !important;
+  min-block-size: 32px !important;
+  padding-block: 0 !important;
+  padding-inline-start: 34px !important;
+  padding-inline-end: 34px !important;
+  border-radius: 8px !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid var(--cup-sep) !important;
+  box-shadow: none !important;
+  color: var(--spice-text) !important;
+  font-size: 13px !important;
+  transition: background-color var(--cup-fast) var(--cup-ease), border-color var(--cup-fast) var(--cup-ease), box-shadow var(--cup-fast) var(--cup-ease);
+}
+.Root__globalNav .main-globalNav-searchInputContainer input::placeholder {
+  color: var(--spice-subtext) !important;
+  opacity: 1;
+}
+.Root__globalNav .main-globalNav-searchInputContainer input:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+.Root__globalNav .main-globalNav-searchInputContainer input:focus {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(var(--cup-accent-rgb), 0.9) !important;
+  box-shadow: 0 0 0 3px rgba(var(--cup-accent-rgb), 0.28) !important;
+  outline: none !important;
+}
+.Root__globalNav .main-globalNav-searchInputContainer [class*="form-input-icon__icon--leading"] {
+  width: 34px !important;
+  height: 32px !important;
+  inset-block-start: 50% !important;
+  transform: translateY(-50%);
+}
+.Root__globalNav .main-globalNav-searchInputContainer [class*="form-input-icon__icon--leading"] button {
+  width: 34px !important;
+  height: 32px !important;
+  min-block-size: 32px !important;
+  color: var(--spice-subtext);
+}
+.Root__globalNav .main-globalNav-searchInputContainer [class*="form-input-icon__icon--leading"] svg {
+  width: 15px;
+  height: 15px;
+}
+.Root__globalNav .main-globalNav-searchInputContainer [class*="form-input-icon__icon--trailing"] {
+  inset-block-start: 50% !important;
+  transform: translateY(-50%);
+  inset-inline-end: 6px !important;
+}
+.Root__globalNav .main-globalNav-searchInputTextWrapper {
+  font-size: 13px;
+  padding-inline-start: 34px !important;
+  inset-block-start: 50% !important;
+  transform: translateY(-50%);
+}
+/* Spotify's placeholder ("What do you want to play?") is a span, not an
+   attribute; show Apple's shorter "Search" in its place */
+.Root__globalNav .main-globalNav-searchInputText {
+  font-size: 0 !important;
+  color: var(--spice-subtext) !important;
+}
+.Root__globalNav .main-globalNav-searchInputText::before {
+  content: "Search";
+  font-size: 13px;
+}
+/* Spotify collapses the search field to an icon when it thinks the top bar
+   is crowded (class .searchInputCollapsed). In this layout the field has its
+   own column, so keep it open. */
+html:not(.cupertino-sidebar-collapsed) .Root__top-container:not(:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"])) .Root__globalNav.searchInputCollapsed .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer {
+  width: 100% !important;
+}
+html:not(.cupertino-sidebar-collapsed) .Root__top-container:not(:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"])) .Root__globalNav.searchInputCollapsed .main-globalNav-searchInputSection > .main-globalNav-searchInputContainer > :last-child {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html:not(.cupertino-sidebar-collapsed) .Root__top-container:not(:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"])) .Root__globalNav.searchInputCollapsed .main-globalNav-searchInputContainer .main-topBar-searchBar {
+  color: var(--spice-text) !important;
+  padding-inline-end: 34px !important;
+}
+/* Browse shortcut inside the search field: Browse lives in the sidebar */
+html.cupertino-nav-ready .Root__globalNav .main-globalNav-browseButtonWrapper {
+  display: none !important;
+}
+.Root__globalNav .main-globalNav-browseButtonWrapper::before {
+  display: none !important;
+}
+
+/* Spotify's own right-hand buttons + Windows caption-button spacer */
+.Root__globalNav .main-globalNav-contentRight {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: end;
+  z-index: 1;
+}
+.Root__globalNav .main-actionButtons button,
+.Root__globalNav .main-topBar-topbarContentRight > button {
+  border-radius: var(--cup-radius-sm);
+  color: var(--spice-subtext);
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease);
+}
+.Root__globalNav .main-actionButtons button:hover {
+  background-color: var(--cup-fill-hover);
+  color: var(--spice-text);
+}
+.Root__globalNav [data-testid="user-widget-link"] img,
+.Root__globalNav [data-testid="user-widget-link"] figure {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* ---------- 6. The player ("LCD") ------------------------------------- */
+.Root__now-playing-bar {
+  grid-row: global-nav !important;
+  grid-column: main-view-start / right-sidebar-end !important;
+  align-self: stretch;
+  min-width: 0;
+  height: var(--cup-topbar-h) !important;
+  margin: 0 var(--cup-reserve-right) 0 var(--cup-reserve-left) !important;
+  padding: 0 !important;
+  background: transparent !important;
+  z-index: 8 !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-container {
+  height: 100% !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar {
+  display: grid !important;
+  grid-template-columns: minmax(max-content, 1fr) minmax(200px, 600px) minmax(0, max-content);
+  grid-template-areas: "controls lcd extras";
+  align-items: center;
+  column-gap: 18px;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  padding: 0 !important;
+}
+/* Flatten the centre wrapper so its two parts (buttons, progress) can be
+   placed on their own: buttons on the left, progress inside the LCD */
+.Root__now-playing-bar .main-nowPlayingBar-center,
+.Root__now-playing-bar .main-nowPlayingBar-center > .player-controls {
+  display: contents !important;
+}
+/* Every interactive part must not drag the window */
+.Root__now-playing-bar .player-controls__buttons,
+.Root__now-playing-bar .main-nowPlayingBar-left,
+.Root__now-playing-bar .playback-bar,
+.Root__now-playing-bar .main-nowPlayingBar-right {
+  -webkit-app-region: no-drag;
+}
+
+/* 6a. Transport controls */
+.Root__now-playing-bar .player-controls__buttons {
+  grid-area: controls;
+  justify-self: end;
+  display: flex !important;
+  align-items: center;
+  gap: 2px !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+.Root__now-playing-bar .player-controls__left,
+.Root__now-playing-bar .player-controls__right {
+  width: auto !important;
+  flex: none !important;
+  gap: 2px !important;
+  justify-content: center !important;
+}
+.Root__now-playing-bar .player-controls__buttons button {
+  width: 32px !important;
+  height: 32px !important;
+  min-block-size: 32px !important;
+  border-radius: var(--cup-radius-sm);
+  color: var(--spice-text);
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease);
+}
+.Root__now-playing-bar .player-controls__buttons button:hover {
+  background-color: var(--cup-fill-hover);
+}
+.Root__now-playing-bar .player-controls__buttons button:active {
+  transform: scale(0.92);
+}
+.Root__now-playing-bar .player-controls__buttons button svg {
+  width: 17px;
+  height: 17px;
+}
+/* Shuffle / repeat sit dimmer, like Apple's toggles */
+.Root__now-playing-bar .player-controls__left > button:first-child,
+.Root__now-playing-bar [data-testid="control-button-repeat"] {
+  color: var(--spice-subtext);
+}
+.Root__now-playing-bar .player-controls__left > button:first-child[aria-checked="true"],
+.Root__now-playing-bar [data-testid="control-button-repeat"][aria-checked="true"],
+.Root__now-playing-bar [data-testid="control-button-repeat"][aria-checked="mixed"] {
+  color: var(--cup-accent);
+}
+/* Play / pause: a plain, larger glyph without the round button */
+.Root__now-playing-bar [data-testid="control-button-playpause"] {
+  width: 38px !important;
+  height: 38px !important;
+  margin: 0 2px;
+  background: transparent !important;
+}
+.Root__now-playing-bar [data-testid="control-button-playpause"] > span {
+  width: 38px !important;
+  height: 38px !important;
+  min-block-size: 38px !important;
+  background: transparent !important;
+  color: var(--spice-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.Root__now-playing-bar [data-testid="control-button-playpause"] svg {
+  width: 24px !important;
+  height: 24px !important;
+  fill: currentColor;
+}
+
+/* 6b. The LCD: artwork, title, artist, progress */
+.Root__now-playing-bar .main-nowPlayingBar-left {
+  grid-area: lcd;
+  position: relative;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: var(--cup-lcd-h);
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--cup-sep);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition: background-color var(--cup-med) var(--cup-ease);
+}
+.Root__now-playing-bar .main-nowPlayingBar-left:hover {
+  background-color: rgba(255, 255, 255, 0.075);
+}
+.Root__now-playing-bar .main-nowPlayingBar-left > div,
+.Root__now-playing-bar [data-testid="now-playing-widget-v2"],
+.Root__now-playing-bar [data-testid="now-playing-widget"] {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.Root__now-playing-bar [data-testid="now-playing-widget-v2"],
+.Root__now-playing-bar [data-testid="now-playing-widget"] {
+  display: flex !important;
+  align-items: center;
+  gap: 0 !important;
+  transform: none !important;
+}
+.Root__now-playing-bar .main-coverSlotCollapsed-container {
+  flex: 0 0 var(--cup-lcd-h) !important;
+  width: var(--cup-lcd-h) !important;
+  height: var(--cup-lcd-h) !important;
+  margin: -1px 0 -1px -1px !important;
+  border-radius: 0 !important;
+  transform: none !important;
+}
+.Root__now-playing-bar .main-coverSlotCollapsed-container *,
+.Root__now-playing-bar .main-coverSlotCollapsed-container img {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+}
+.Root__now-playing-bar .main-nowPlayingWidget-trackInfo {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 52px 9px !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  justify-content: center;
+  text-align: center;
+  gap: 0;
+}
+.Root__now-playing-bar .main-nowPlayingWidget-trackInfo > div {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.Root__now-playing-bar .main-trackInfo-overlay,
+.Root__now-playing-bar .main-trackInfo-artists {
+  justify-content: center;
+  text-align: center;
+  max-width: 100%;
+}
+.Root__now-playing-bar .main-nowPlayingWidget-trackInfo a,
+.Root__now-playing-bar .main-nowPlayingWidget-trackInfo [data-testid="context-item-info-title"],
+.Root__now-playing-bar .main-trackInfo-overlay * {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 17px !important;
+  color: var(--spice-text);
+}
+.Root__now-playing-bar .main-trackInfo-artists,
+.Root__now-playing-bar .main-trackInfo-artists * {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 15px !important;
+  color: var(--spice-subtext) !important;
+}
+.Root__now-playing-bar .main-trackInfo-artists a:hover,
+.Root__now-playing-bar .main-trackInfo-overlay a:hover {
+  color: var(--spice-text) !important;
+  text-decoration: none;
+}
+/* "Add to playlist" / like: top-right corner of the LCD */
+.Root__now-playing-bar [data-testid="now-playing-widget-v2"] > div:last-child:not(.main-nowPlayingWidget-trackInfo):not(.main-coverSlotCollapsed-container) {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-start: 1px;
+  z-index: 3;
+  margin: 0 !important;
+}
+.Root__now-playing-bar [data-testid="now-playing-widget-v2"] > div:last-child:not(.main-nowPlayingWidget-trackInfo):not(.main-coverSlotCollapsed-container) button {
+  min-block-size: 22px !important;
+  height: 22px !important;
+}
+
+/* Progress, laid over the bottom of the LCD */
+.Root__now-playing-bar .playback-bar {
+  grid-area: lcd;
+  align-self: end;
+  position: relative !important;
+  inset: auto !important;
+  padding: 0 !important;
+  z-index: 2;
+  display: flex !important;
+  align-items: flex-end;
+  width: auto !important;
+  height: 12px;
+  margin: 0 1px calc((var(--cup-topbar-h) - var(--cup-lcd-h)) / 2 + 1px) calc(var(--cup-lcd-h) - 1px) !important;
+  gap: 0 !important;
+}
+.Root__now-playing-bar .playback-bar > :not([data-testid]) {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.Root__now-playing-bar [data-testid="playback-position"],
+.Root__now-playing-bar [data-testid="playback-duration"] {
+  position: absolute;
+  bottom: 8px;
+  min-width: 0 !important;
+  width: 44px !important;
+  height: 12px !important;
+  font-size: 10px !important;
+  line-height: 12px !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--spice-subtext) !important;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.Root__now-playing-bar [data-testid="playback-position"] {
+  inset-inline-start: 8px;
+  text-align: start !important;
+}
+.Root__now-playing-bar [data-testid="playback-duration"] {
+  inset-inline-end: 8px;
+  text-align: end !important;
+  pointer-events: auto;
+}
+.Root__now-playing-bar .playback-bar .playback-progressbar {
+  --progress-bar-height: 3px;
+  --progress-bar-radius: 0px;
+  height: 10px;
+}
+.Root__now-playing-bar .playback-bar .progress-bar {
+  --progress-bar-height: 3px;
+  --progress-bar-radius: 0px;
+  --fg-color: rgba(255, 255, 255, 0.55);
+  --bg-color: rgba(255, 255, 255, 0.1);
+  --is-active-fg-color: var(--cup-accent);
+}
+
+/* 6c. Extras: volume first, then lyrics / queue / devices */
+.Root__now-playing-bar .main-nowPlayingBar-right {
+  grid-area: extras;
+  justify-self: start;
+  min-width: 0 !important;
+  width: auto !important;
+  overflow: visible !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls {
+  justify-content: flex-start !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 2px;
+  min-width: 0;
+  width: auto !important;
+  overflow: visible !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls > * {
+  flex-shrink: 0;
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls > button:not([data-testid]) {
+  order: 5;
+}
+/* Volume: icon + a fixed 92px slider (it used to shrink to 0px when the
+   right-hand controls ran out of room) */
+.Root__now-playing-bar .main-nowPlayingBar-volumeBar {
+  order: -1;
+  position: relative;
+  display: flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px;
+  gap: 4px;
+  margin-inline-end: 8px;
+  --slider-width: 92px;
+}
+.Root__now-playing-bar .main-nowPlayingBar-volumeBar > :not(button) {
+  flex: 0 0 92px !important;
+  width: 92px !important;
+  min-width: 92px !important;
+  height: 12px;
+  display: flex;
+  align-items: center;
+}
+.Root__now-playing-bar .main-nowPlayingBar-volumeBar .playback-progressbar {
+  width: 100% !important;
+  height: 12px !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-volumeBar .progress-bar {
+  --progress-bar-height: 4px;
+  --progress-bar-radius: 2px;
+  --fg-color: rgba(255, 255, 255, 0.78);
+  --bg-color: rgba(255, 255, 255, 0.16);
+  --is-active-fg-color: var(--cup-accent);
+  width: 100% !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-volumeBar .progress-bar [data-testid="progress-bar-background"] {
+  border-radius: 2px !important;
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button {
+  border-radius: var(--cup-radius-sm);
+  color: var(--spice-subtext);
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease);
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button:hover {
+  background-color: var(--cup-fill-hover);
+  color: var(--spice-text);
+}
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button[data-active="true"],
+.Root__now-playing-bar .main-nowPlayingBar-extraControls button[aria-pressed="true"] {
+  color: var(--cup-accent);
+}
+
+/* ---------- 7. Sidebar -------------------------------------------------- */
+.Root__nav-bar {
+  background-color: var(--spice-sidebar) !important;
+  border-radius: 0 !important;
+  border-inline-end: 1px solid var(--cup-sep);
+}
+.Root__nav-bar .main-yourLibraryX-library,
+.Root__nav-bar .main-yourLibraryX-libraryContainer,
+.Root__nav-bar nav {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+
+/* 7a. Navigation block added by theme.js */
+html.cupertino-nav-ready .Root__nav-bar > nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+}
+.cupertino-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 12px 10px 6px;
+  -webkit-app-region: no-drag;
+  flex: none;
+}
+.cupertino-nav__label {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--spice-subtext);
+  opacity: 0.85;
+  user-select: none;
+}
+.cupertino-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--cup-radius-sm);
+  background: transparent;
+  color: var(--spice-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease);
+}
+.cupertino-nav__item:hover {
+  background-color: var(--cup-fill-hover);
+}
+.cupertino-nav__item:focus-visible {
+  outline: 2px solid rgba(var(--cup-accent-rgb), 0.8);
+  outline-offset: -2px;
+}
+.cupertino-nav__item[aria-current="page"] {
+  background-color: var(--cup-fill-active);
+}
+.cupertino-nav__icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--cup-accent);
+}
+.cupertino-nav__icon svg {
+  width: 100%;
+  height: 100%;
+}
+.cupertino-nav__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Collapsed sidebar: icons only */
+.Root__nav-bar[style*="--left-sidebar-width: 72"] .cupertino-nav__text,
+.Root__nav-bar[style*="--left-sidebar-width:72"] .cupertino-nav__text,
+.Root__nav-bar[style*="--left-sidebar-width: 72"] .cupertino-nav__label,
+.Root__nav-bar[style*="--left-sidebar-width:72"] .cupertino-nav__label {
+  display: none;
+}
+.Root__nav-bar[style*="--left-sidebar-width: 72"] .cupertino-nav__item,
+.Root__nav-bar[style*="--left-sidebar-width:72"] .cupertino-nav__item {
+  justify-content: center;
+  padding: 0;
+}
+
+/* 7b. Library ("Your Library") */
+.Root__nav-bar .main-yourLibraryX-header {
+  padding-block: 6px 2px !important;
+  padding-inline: 10px !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+}
+.Root__nav-bar .main-yourLibraryX-headerContent {
+  padding: 0 !important;
+}
+.Root__nav-bar .main-yourLibraryX-collapseButton h1,
+.Root__nav-bar .main-yourLibraryX-collapseButton [class*="encore-text"] {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+  color: var(--spice-subtext) !important;
+}
+.Root__nav-bar .main-yourLibraryX-collapseButton button {
+  padding-inline: 10px !important;
+  min-height: 26px;
+}
+.Root__nav-bar .main-yourLibraryX-header button[aria-label] {
+  border-radius: var(--cup-radius-sm) !important;
+}
+/* "Create" button: compact rounded rectangle */
+.Root__nav-bar .main-yourLibraryX-headerContent > div:last-child > button:first-child {
+  height: 28px !important;
+  min-block-size: 28px !important;
+  padding: 0 10px !important;
+  border-radius: var(--cup-radius-sm) !important;
+  background-color: var(--cup-fill) !important;
+  gap: 6px;
+  transition: background-color var(--cup-fast) var(--cup-ease);
+}
+.Root__nav-bar .main-yourLibraryX-headerContent > div:last-child > button:first-child:hover {
+  background-color: var(--cup-fill-hover) !important;
+}
+.Root__nav-bar .main-yourLibraryX-filterArea {
+  padding-inline: 10px !important;
+  margin-block: 4px 2px !important;
+}
+.Root__nav-bar .main-yourLibraryX-rootListHeader {
+  padding-inline: 2px !important;
+}
+.Root__nav-bar .main-yourLibraryX-libraryRootlist {
+  padding-inline: 2px !important;
+}
+.Root__nav-bar .main-yourLibraryX-libraryItemContainer {
+  box-shadow: none !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRow"],
+.Root__nav-bar .main-yourLibraryX-listItem [class*="legacy-list-row__row-button"] {
+  border-radius: var(--cup-radius-sm) !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRow"] {
+  transition: background-color var(--cup-fast) var(--cup-ease);
+}
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRow"]:hover {
+  background-color: var(--cup-fill-hover) !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem [aria-selected="true"] [data-encore-id="listRow"],
+.Root__nav-bar .main-yourLibraryX-listItem[aria-selected="true"] [data-encore-id="listRow"],
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRow"][aria-current="page"] {
+  background-color: var(--cup-fill-active) !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem img,
+.Root__nav-bar .main-yourLibraryX-listItem [class*="x-entityImage-imageContainer"]:not([class*="circular"]) {
+  border-radius: 5px !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRowTitle"] {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.Root__nav-bar .main-yourLibraryX-listItem [data-encore-id="listRowSubtitle"] {
+  font-size: 12px !important;
+}
+.Root__nav-bar .LayoutResizer__resize-bar {
+  inset-inline-end: -4px !important;
+}
+
+/* ---------- 8. Chips / filters (Home, Library, Search) ---------------- */
+[data-encore-id="chip"],
+.search-searchCategory-categoryGrid button[role="checkbox"],
+.search-searchCategory-categoryGrid [role="option"] button {
+  border-radius: 999px !important;
+  transition: background-color var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease) !important;
+}
+[data-encore-id="chip"] > span,
+.search-searchCategory-categoryGrid [role="option"] button > span {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+[data-encore-id="chip"][aria-checked="true"] > span,
+[data-encore-id="chip"][aria-selected="true"] > span,
+[role="option"][aria-selected="true"] [data-encore-id="chip"] > span,
+[role="option"][aria-checked="true"] [data-encore-id="chip"] > span {
+  background-color: var(--cup-accent) !important;
+  color: #fff !important;
+}
+
+/* ---------- 9. Main view ------------------------------------------------ */
+.Root__main-view {
+  border-radius: 0 !important;
+  background-color: var(--spice-main) !important;
+}
+.Root__main-view .main-view-container,
+.Root__main-view main {
+  background-color: transparent !important;
+}
+.Root__right-sidebar {
+  background-color: var(--spice-sidebar) !important;
+  border-inline-start: 1px solid var(--cup-sep);
+}
+.Root__right-sidebar > div,
+.Root__right-sidebar [class*="Root__right-sidebar"],
+.Root__right-sidebar aside,
+.Root__right-sidebar section {
+  border-radius: 0 !important;
+}
+.Root__right-sidebar-peek,
+.Root__right-sidebar-peekContent {
+  background-color: var(--spice-sidebar) !important;
+}
+
+/* Flat pages: remove Spotify's coloured header washes */
+.main-home-homeHeader,
+.main-entityHeader-backgroundColor,
+.main-actionBarBackground-background,
+.playlist-playlist-actionBarBackground-background,
+.main-entityHeader-overlay:not(.main-entityHeader-withBackgroundImage .main-entityHeader-overlay) {
+  background: transparent !important;
+  background-image: none !important;
+}
+.main-home-filterChipsSection {
+  background-color: transparent !important;
+}
+/* Sticky top bar inside a page: translucent, blurred */
+.main-topBar-background {
+  background-color: rgba(28, 28, 30, 0.78) !important;
+  border-radius: 0 !important;
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  border-bottom: 1px solid var(--cup-sep);
+}
+.main-home-filterChipsContainer > div:first-child {
+  background-color: rgba(28, 28, 30, 0.78) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+}
+
+/* Roomier page margins */
+.Root__main-view .contentSpacing {
+  padding-inline: var(--cup-page-pad) !important;
+}
+
+/* Large page title on Home, like Apple Music's "Home". Spotify keeps its
+   own heading visually hidden for screen readers, so this is drawn here. */
+/* (drawn inside the centred content column so it lines up at every width) */
+[data-testid="home-page"] > .main-gridContainer-homepageContent::before {
+  content: "Home";
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  order: -1;
+  padding: 22px 0 0;
+  margin-bottom: -8px;
+  font-family: var(--cup-font-display);
+  font-size: clamp(26px, 2.4cqw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--spice-text);
+}
+
+/* Section headers: bold title with a chevron, quiet "Show all" */
+[data-testid="component-shelf"] h2,
+section[data-testid="component-shelf"] [data-encore-id="listRowTitle"],
+.main-shelf-title {
+  font-family: var(--cup-font-display);
+  font-size: clamp(19px, 1.5cqw, 22px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.012em;
+}
+[data-testid="component-shelf"] h2 a::after {
+  content: "\203A";
+  display: inline-block;
+  margin-inline-start: 6px;
+  color: var(--spice-subtext);
+  font-weight: 600;
+  transition: transform var(--cup-fast) var(--cup-ease), color var(--cup-fast) var(--cup-ease);
+}
+[data-testid="component-shelf"] h2 a:hover {
+  text-decoration: none !important;
+}
+[data-testid="component-shelf"] h2 a:hover::after {
+  color: var(--spice-text);
+  transform: translateX(2px);
+}
+[data-testid="component-shelf"] [class*="list-row__slot"] a span,
+.main-shelf-seeAll span {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--cup-accent) !important;
+}
+[data-testid="component-shelf"] [class*="list-row__slot"] a:hover span {
+  color: var(--cup-accent-hover) !important;
+  text-decoration: none;
+}
+
+/* Shelf cards: bigger artwork on wide windows. The count per row follows
+   the width of the page, so a 2560px window shows large, Apple-sized art. */
+[data-testid="component-shelf"] [role="grid"] {
+  --cup-shelf-count: 3;
+  --carousel-shelf-element-width: calc((100cqw - 2 * var(--cup-page-pad) + 24px) / var(--cup-shelf-count)) !important;
+}
+@container main-view-grid-area (min-width: 620px) {
+  [data-testid="component-shelf"] [role="grid"] { --cup-shelf-count: 4; }
+}
+@container main-view-grid-area (min-width: 900px) {
+  [data-testid="component-shelf"] [role="grid"] { --cup-shelf-count: 5; }
+}
+@container main-view-grid-area (min-width: 1200px) {
+  [data-testid="component-shelf"] [role="grid"] { --cup-shelf-count: 6; }
+}
+@container main-view-grid-area (min-width: 1550px) {
+  [data-testid="component-shelf"] [role="grid"] { --cup-shelf-count: 7; }
+}
+@container main-view-grid-area (min-width: 1900px) {
+  [data-testid="component-shelf"] [role="grid"] { --cup-shelf-count: 8; }
+}
+
+/* ---------- 10. Cards ---------------------------------------------------- */
+[data-encore-id="card"],
+.main-card-card {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-encore-id="card"]::after,
+[data-encore-id="card"] [class*="card__on-click"] {
+  background: transparent !important;
+  border-radius: var(--cup-radius) !important;
+}
+[data-encore-id="card"]:hover,
+[data-encore-id="card"]:focus-within {
+  background: transparent !important;
+}
+.main-card-imageContainer {
+  border-radius: var(--cup-radius-art);
+}
+.main-cardImage-imageWrapper:not(.main-cardImage-circular),
+.main-cardImage-imageWrapper:not(.main-cardImage-circular) img,
+.main-card-imageContainer img:not(.main-cardImage-circular img) {
+  border-radius: var(--cup-radius-art) !important;
+}
+.main-cardImage-imageWrapper {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32), 0 0 0 0.5px rgba(255, 255, 255, 0.06) !important;
+  transition: transform var(--cup-med) var(--cup-ease), box-shadow var(--cup-med) var(--cup-ease), filter var(--cup-med) var(--cup-ease);
+}
+.main-cardImage-imageWrapper.main-cardImage-circular {
+  border-radius: 50% !important;
+}
+[data-encore-id="card"]:hover .main-cardImage-imageWrapper {
+  filter: brightness(0.86);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42), 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+}
+/* Card text */
+[data-encore-id="card"] [data-encore-id="cardTitle"],
+[data-encore-id="card"] [class*="CardTitle"],
+.main-card-cardMetadata a,
+.main-cardHeader-text {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 17px !important;
+  color: var(--spice-text);
+}
+[data-encore-id="card"] [data-encore-id="cardSubtitle"],
+[data-encore-id="card"] [class*="CardSubtitle"],
+.main-cardSubHeader-root {
+  font-size: 12px !important;
+  line-height: 16px !important;
+  color: var(--spice-subtext) !important;
+}
+/* Play button: small translucent glyph, bottom-left on hover */
+.main-card-PlayButtonContainer {
+  inset-inline-start: 8px !important;
+  inset-inline-end: auto !important;
+  bottom: 8px !important;
+  transform: translateY(4px) !important;
+  transition: opacity var(--cup-fast) var(--cup-ease), transform var(--cup-med) var(--cup-ease) !important;
+}
+[data-encore-id="card"]:hover .main-card-PlayButtonContainer,
+[data-encore-id="card"]:focus-within .main-card-PlayButtonContainer,
+.main-card-PlayButtonContainer:has([aria-label][data-testid*="pause"]) {
+  transform: translateY(0) !important;
+}
+.main-card-PlayButtonContainer button,
+.main-card-PlayButtonContainer button > span {
+  width: 34px !important;
+  height: 34px !important;
+  min-block-size: 34px !important;
+  inline-size: 34px !important;
+  block-size: 34px !important;
+}
+.main-card-PlayButtonContainer button > span {
+  background-color: rgba(28, 28, 30, 0.62) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  color: #fff !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
+  transition: background-color var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease) !important;
+}
+.main-card-PlayButtonContainer button:hover > span {
+  background-color: var(--cup-accent) !important;
+  transform: scale(1.06);
+}
+.main-card-PlayButtonContainer button svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* Home shortcut tiles */
+.view-homeShortcutsGrid-shortcut {
+  border-radius: var(--cup-radius) !important;
+  overflow: hidden;
+}
+.view-homeShortcutsGrid-shortcutLink,
+.view-homeShortcutsGrid-shortcut [data-testid="shortcut-background"] {
+  background-color: var(--cup-fill) !important;
+  border: 1px solid var(--cup-sep);
+  border-radius: var(--cup-radius) !important;
+  transition: background-color var(--cup-fast) var(--cup-ease) !important;
+}
+.view-homeShortcutsGrid-shortcut:hover .view-homeShortcutsGrid-shortcutLink {
+  background-color: var(--cup-fill-hover) !important;
+}
+.view-homeShortcutsGrid-imageHolder,
+.view-homeShortcutsGrid-image {
+  border-radius: var(--cup-radius) 0 0 var(--cup-radius) !important;
+}
+.view-homeShortcutsGrid-name {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+.view-homeShortcutsGrid-PlayButtonContainer button > span {
+  background-color: var(--cup-accent) !important;
+  color: #fff !important;
+}
+
+/* ---------- 11. Album / playlist / artist headers --------------------- */
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding-top: 28px;
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage) .main-entityHeader-contentWrapper {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  align-items: flex-end;
+  gap: clamp(20px, 2.4cqw, 36px);
+  padding-bottom: 20px !important;
+}
+.main-entityHeader-imageContainer {
+  width: clamp(180px, 19cqw, 300px) !important;
+  height: clamp(180px, 19cqw, 300px) !important;
+  min-width: clamp(180px, 19cqw, 300px) !important;
+  margin: 0 !important;
+  border-radius: var(--cup-radius) !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.08) !important;
+  transition: transform var(--cup-med) var(--cup-ease);
+}
+.main-entityHeader-imageContainer:hover {
+  transform: scale(1.01);
+}
+.main-entityHeader-imageContainer img,
+.main-entityHeader-image {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: var(--cup-radius) !important;
+  box-shadow: none !important;
+}
+.main-entityHeader-imageContainer.main-entityHeader-imageContainer--rounded,
+.main-entityHeader-imageContainer:has(.main-entityHeader-image--rounded),
+.main-entityHeader-image--rounded {
+  border-radius: 50% !important;
+}
+.main-entityHeader-pretitle {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--spice-subtext) !important;
+}
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage) .main-entityHeader-title h1,
+.main-entityHeader-container:not(.main-entityHeader-withBackgroundImage) [data-testid="entityTitle"] h1 {
+  font-family: var(--cup-font-display) !important;
+  font-size: clamp(26px, 2.6cqw, 42px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.022em !important;
+  line-height: 1.12 !important;
+  white-space: normal !important;
+  margin-block: 4px 6px !important;
+}
+.main-entityHeader-container .main-entityHeader-creatorWrapper a,
+.main-entityHeader-container .main-entityHeader-creatorWrapper [class*="body-small-bold"] {
+  color: var(--cup-accent) !important;
+  font-size: clamp(15px, 1.2cqw, 19px) !important;
+  font-weight: 500 !important;
+}
+.main-entityHeader-container .main-entityHeader-creatorWrapper figure {
+  display: none;
+}
+/* Spotify 1.3.10 draws each "•" separator twice (text + ::before) */
+.main-entityHeader-divider::before {
+  content: none !important;
+}
+.main-entityHeader-metaData {
+  --text-subdued: var(--spice-subtext) !important;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+/* Artist pages keep their hero image, with a softer fade */
+.main-entityHeader-withBackgroundImage .main-entityHeader-title h1 {
+  font-family: var(--cup-font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+}
+
+/* Action bar: Apple-style "Play" pill */
+.main-actionBar-ActionBar {
+  padding-block: 8px 20px !important;
+}
+.main-actionBar-ActionBarRow > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"],
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"],
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"] {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  width: auto !important;
+  height: 34px !important;
+  padding: 0 18px 0 12px !important;
+  border-radius: 8px !important;
+  background-color: var(--cup-accent) !important;
+  color: #fff !important;
+  box-shadow: 0 2px 10px rgba(var(--cup-accent-rgb), 0.25);
+  transition: background-color var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease) !important;
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]:hover,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]:hover {
+  background-color: var(--cup-accent-hover) !important;
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]:active,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]:active {
+  transform: scale(0.97);
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"] > span,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"] > span {
+  width: 18px !important;
+  height: 18px !important;
+  min-block-size: 18px !important;
+  inline-size: 18px !important;
+  block-size: 18px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"] svg,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"] svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]::after,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[data-encore-id="buttonPrimary"]::after {
+  content: attr(aria-label);
+  max-width: 14em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[aria-label^="Play"][data-encore-id="buttonPrimary"]::after,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[aria-label^="Play"][data-encore-id="buttonPrimary"]::after {
+  content: "Play";
+}
+[data-testid="action-bar-row"] > .main-playButton-PlayButton button[aria-label^="Pause"][data-encore-id="buttonPrimary"]::after,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton button[aria-label^="Pause"][data-encore-id="buttonPrimary"]::after {
+  content: "Pause";
+}
+/* hero-image playlists wrap the button in a 56px box; centre the pill in it */
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-topBar-playButtonWrapper,
+[data-testid="action-bar-row"] .main-actionBar-ActionBarPlayButtonContainer .main-playButton-PlayButton {
+  display: flex !important;
+  align-items: center !important;
+  align-self: center !important;
+  height: auto !important;
+  transform: none !important;
+}
+[data-testid="action-bar-row"] button[data-encore-id="buttonTertiary"] {
+  border-radius: var(--cup-radius-sm);
+}
+
+/* ---------- 12. Track lists ---------------------------------------------- */
+.main-trackList-trackListHeader {
+  background-color: rgba(28, 28, 30, 0.86) !important;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--cup-sep) !important;
+  box-shadow: none !important;
+}
+.main-trackList-trackListHeaderRow {
+  border-bottom: 0 !important;
+}
+.main-trackList-trackListHeaderRow,
+.main-trackList-trackListHeaderRow * {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--spice-subtext) !important;
+}
+.main-trackList-trackListRow {
+  border-radius: var(--cup-radius-sm) !important;
+  transition: background-color var(--cup-fast) var(--cup-ease);
+}
+.main-trackList-trackListRow:hover,
+.main-trackList-trackListRow:focus-within {
+  background-color: var(--cup-fill) !important;
+}
+.main-trackList-trackListRow.main-trackList-selected,
+.main-trackList-trackListRow[aria-selected="true"],
+[aria-selected="true"] > .main-trackList-trackListRow {
+  background-color: rgba(var(--cup-accent-rgb), 0.18) !important;
+}
+.main-trackList-rowTitle,
+.main-trackList-trackListRow [class*="body-medium"] {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+.main-trackList-trackListRow [class*="body-small"],
+.main-trackList-rowSubTitle,
+.main-trackList-rowSubTitle a {
+  font-size: 12px !important;
+}
+.main-trackList-rowSectionIndex,
+.main-trackList-number {
+  color: var(--spice-subtext);
+  font-variant-numeric: tabular-nums;
+}
+.main-trackList-rowImage,
+.main-trackList-trackListRow img {
+  border-radius: 4px !important;
+}
+.main-trackList-active .main-trackList-rowTitle,
+.main-trackList-trackListRow [class*="bright-accent"] {
+  color: var(--cup-accent) !important;
+}
+
+/* "Now playing" equaliser images are green bitmaps: tint them pink */
+img[src*="equaliser"],
+.view-homeShortcutsGrid-equaliserImage,
+.main-trackList-playingIcon {
+  filter: hue-rotate(211deg) saturate(1.25) brightness(1.05);
+}
+
+/* ---------- 13. Search / browse ------------------------------------------ */
+[data-testid="search-category-card"],
+.x-categoryCard-CategoryCard,
+[class*="x-categoryCard"] {
+  border-radius: var(--cup-radius) !important;
+  overflow: hidden;
+  transition: transform var(--cup-med) var(--cup-ease), box-shadow var(--cup-med) var(--cup-ease);
+}
+[data-testid="search-category-card"]:hover,
+.x-categoryCard-CategoryCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+[data-testid="top-result-card"],
+.main-heroCard-card {
+  border-radius: var(--cup-radius) !important;
+  background-color: var(--cup-fill) !important;
+  border: 1px solid var(--cup-sep);
+}
+[data-testid="top-result-card"]:hover {
+  background-color: var(--cup-fill-hover) !important;
+}
+
+/* ---------- 14. Now Playing view (right panel) --------------------------- */
+.Root__right-sidebar [data-testid="NPV_Panel_OpenDiv"],
+.Root__right-sidebar .main-nowPlayingView-section,
+.Root__right-sidebar [class*="nowPlayingView"] {
+  background-color: transparent !important;
+  border-radius: 0 !important;
+}
+.Root__right-sidebar .main-nowPlayingView-coverArt,
+.Root__right-sidebar .main-nowPlayingView-coverArtContainer img,
+.Root__right-sidebar [data-testid="cover-art-image"] {
+  border-radius: var(--cup-radius) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.Root__right-sidebar .main-nowPlayingView-section,
+.Root__right-sidebar section {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-radius: var(--cup-radius) !important;
+}
+.Root__right-sidebar .main-nowPlayingView-contextItemInfo a,
+.Root__right-sidebar [data-testid="context-item-info-title"] {
+  font-family: var(--cup-font-display);
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- 15. Menus, tooltips, scrollbars, misc ------------------------ */
+.main-contextMenu-menu,
+[data-testid="context-menu"],
+#context-menu > ul,
+.main-contextMenu-menu ul {
+  background-color: rgba(44, 44, 46, 0.86) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  backdrop-filter: saturate(180%) blur(30px);
+  border: 1px solid var(--cup-sep-strong) !important;
+  border-radius: var(--cup-radius) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5) !important;
+  padding: 5px !important;
+}
+.main-contextMenu-menuItemButton,
+.main-contextMenu-menuItem a,
+.main-contextMenu-menuItem button {
+  border-radius: 5px !important;
+  min-height: 30px !important;
+  padding-block: 5px !important;
+  font-size: 13px !important;
+}
+.main-contextMenu-menuItemButton:hover,
+.main-contextMenu-menuItemButton:focus,
+.main-contextMenu-menuItem button:hover,
+.main-contextMenu-menuItem a:hover {
+  background-color: var(--cup-accent) !important;
+  color: #fff !important;
+}
+.main-contextMenu-menuItemButton:hover *,
+.main-contextMenu-menuItem button:hover * {
+  color: #fff !important;
+}
+.main-contextMenu-dividerAfter,
+.main-contextMenu-dividerBefore {
+  border-color: var(--cup-sep) !important;
+}
+[data-encore-id="tooltip"],
+.main-contextMenu-tippy,
+.tippy-box {
+  border-radius: var(--cup-radius-sm) !important;
+}
+[data-encore-id="tooltip"] {
+  background-color: rgba(58, 58, 60, 0.95) !important;
+  border: 1px solid var(--cup-sep);
+  font-size: 12px !important;
+}
+
+/* Overlay scrollbars: thin, Apple-like */
+.os-theme-spotify {
+  --os-size: 10px;
+  --os-padding-perpendicular: 3px;
+  --os-handle-border-radius: 999px;
+  --os-handle-bg: rgba(255, 255, 255, 0.22);
+  --os-handle-bg-hover: rgba(255, 255, 255, 0.36);
+  --os-handle-bg-active: rgba(255, 255, 255, 0.46);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+/* Primary buttons elsewhere (dialogs, follow, etc.) */
+[data-encore-id="buttonPrimary"] > span[class*="button-primary__inner"] {
+  transition: background-color var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease);
+}
+[data-encore-id="buttonSecondary"] {
+  border-radius: 8px !important;
+}
+/* Dialogs */
+[role="dialog"] [class*="legacy-dialog"],
+.GenericModal {
+  border-radius: 14px !important;
+}
+
+/* Smooth colour transitions on the common interactive surfaces */
+a,
+button {
+  transition-property: color, background-color, opacity, transform;
+  transition-duration: var(--cup-fast);
+  transition-timing-function: var(--cup-ease);
+}
+
+/* ---------- 15b. Third-party full-window views ------------------------ */
+/* Spicy Lyrics' fullscreen view puts its toolbar at the top-left, where
+   Spotify draws its native "..." menu on Windows; move it clear. */
+.spotify__os--is-windows #SpicyLyricsPage.Fullscreen .ViewControls,
+.spotify__os--is-macos #SpicyLyricsPage.Fullscreen .ViewControls {
+  margin-inline-start: calc(var(--cup-native-menu) - 18px) !important;
+  -webkit-app-region: no-drag;
+}
+
+/* ---------- 16. Smaller windows ----------------------------------------- */
+/* The player measures its own width (container query), so these steps
+   follow the space it actually has: window width, sidebar width and the
+   right panel all count. No control is removed: below these sizes theme.js
+   moves the whole player to a bar at the bottom of the window. */
+.Root__now-playing-bar {
+  container: cupertino-player / inline-size;
+}
+
+/* Medium: tighter gaps; the volume slider opens from its icon */
+@container cupertino-player (max-width: 880px) {
+  .Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar {
+    column-gap: 12px;
+    grid-template-columns: max-content minmax(180px, 1fr) max-content;
+  }
+  .Root__now-playing-bar .main-nowPlayingBar-volumeBar {
+    margin-inline-end: 2px;
+  }
+  .Root__now-playing-bar .main-nowPlayingBar-volumeBar > :not(button) {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 30;
+    width: 148px !important;
+    min-width: 148px !important;
+    height: 40px;
+    padding: 0 18px;
+    /* the transparent top border bridges the gap so hover isn't lost */
+    border-top: 8px solid transparent;
+    background-clip: padding-box;
+    background-color: rgba(44, 44, 46, 0.96);
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--cup-sep-strong);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    transform: translate(-50%, -4px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease), visibility 0s linear var(--cup-fast);
+  }
+  .Root__now-playing-bar .main-nowPlayingBar-volumeBar:hover > :not(button),
+  .Root__now-playing-bar .main-nowPlayingBar-volumeBar:focus-within > :not(button) {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity var(--cup-fast) var(--cup-ease), transform var(--cup-fast) var(--cup-ease), visibility 0s;
+  }
+}
+
+/* Narrow: drop the time labels inside the LCD (the progress line stays) */
+@container cupertino-player (max-width: 720px) {
+  .Root__now-playing-bar [data-testid="playback-position"],
+  .Root__now-playing-bar [data-testid="playback-duration"] {
+    display: none !important;
+  }
+  .Root__now-playing-bar .main-nowPlayingWidget-trackInfo {
+    padding-inline: 12px !important;
+  }
+  .Root__now-playing-bar .main-nowPlayingBar-nowPlayingBar {
+    grid-template-columns: max-content minmax(150px, 1fr) max-content;
+    column-gap: 10px;
+  }
+}
+
+/* Player at the bottom (set by theme.js when the top bar is too narrow) */
+html.cupertino-player-bottom .Root__top-container {
+  grid-template:
+    "top-banner top-banner top-banner" auto
+    "global-nav global-nav global-nav" var(--cup-topbar-h)
+    "left-sidebar main-view right-sidebar" 1fr
+    "now-playing-bar now-playing-bar now-playing-bar" var(--cup-topbar-h)
+    / auto 1fr auto !important;
+}
+html.cupertino-player-bottom .Root__now-playing-bar {
+  grid-row: now-playing-bar !important;
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  background-color: var(--spice-main) !important;
+  border-top: 1px solid var(--cup-sep);
+}
+html.cupertino-player-bottom .Root__now-playing-bar .main-nowPlayingBar-volumeBar > :not(button) {
+  top: auto;
+  bottom: 100%;
+  border-top: 0;
+  border-bottom: 8px solid transparent;
+}
+
+/* Collapsed sidebar (Spotify narrows it to 72px): the native "..." menu
+   fills that column, so the search icon moves next to back / forward */
+html.cupertino-sidebar-collapsed .Root__top-container,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) {
+  --cup-reserve-left: 150px;
+}
+html.cupertino-sidebar-collapsed .Root__globalNav .main-globalNav-searchSection,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) .Root__globalNav .main-globalNav-searchSection {
+  grid-column: 2;
+  justify-self: start;
+  width: auto !important;
+  padding: 0 0 0 8px !important;
+  z-index: 9;
+}
+html.cupertino-sidebar-collapsed .Root__globalNav .main-globalNav-searchContainer,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) .Root__globalNav .main-globalNav-searchContainer {
+  width: auto !important;
+}
+html.cupertino-sidebar-collapsed .Root__globalNav .main-globalNav-searchInputSection,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) .Root__globalNav .main-globalNav-searchInputSection {
+  width: auto !important;
+}
+html.cupertino-sidebar-collapsed .Root__globalNav.forceExpandSearchInput .main-globalNav-searchInputContainer,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) .Root__globalNav.forceExpandSearchInput .main-globalNav-searchInputContainer {
+  width: 320px !important;
+  background-color: var(--spice-main);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+html.cupertino-sidebar-collapsed .Root__globalNav .main-globalNav-historyButtonsContainer,
+.Root__top-container:has(> .Root__nav-bar[style*="--left-sidebar-width: 72;"]) .Root__globalNav .main-globalNav-historyButtonsContainer {
+  margin-inline-start: 64px;
+}
+
+/* Respect "reduce motion" */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
